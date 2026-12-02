@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react";
-import { AlertCircle, Camera, RefreshCw, Wifi } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, RefreshCw, Wifi } from "lucide-react";
+
 import LanguageSelector from "../components/LanguageSelector";
+import WebcamPanel from "../components/WebcamPanel";
+import { useWebcam } from "../hooks/useWebcam";
 import { getLanguages } from "../services/api";
 
 export default function RecognitionPage() {
   const [languages, setLanguages] = useState([]);
   const [selectedLanguage, setSelectedLanguage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadingLanguages, setLoadingLanguages] = useState(true);
+  const [languageError, setLanguageError] = useState("");
 
-  async function loadLanguages() {
-    setLoading(true);
-    setError("");
+  // Keep one webcam hook instance for this page. Stage 4 will use this same
+  // videoRef to run MediaPipe on the live video element.
+  const webcam = useWebcam();
+
+  const loadLanguages = useCallback(async () => {
+    setLoadingLanguages(true);
+    setLanguageError("");
 
     try {
       const result = await getLanguages();
@@ -21,27 +28,29 @@ export default function RecognitionPage() {
 
       setLanguages(availableLanguages);
       setSelectedLanguage((current) => {
-        if (availableLanguages.some((item) => item.code === current)) {
+        if (availableLanguages.some((language) => language.code === current)) {
           return current;
         }
         return availableLanguages[0]?.code || "";
       });
 
       if (availableLanguages.length === 0) {
-        setError("The backend did not return any supported languages.");
+        setLanguageError("The backend did not return any supported languages.");
       }
     } catch (requestError) {
       setLanguages([]);
       setSelectedLanguage("");
-      setError(requestError.message || "Could not load languages.");
+      setLanguageError(
+        requestError.message || "Could not load supported languages."
+      );
     } finally {
-      setLoading(false);
+      setLoadingLanguages(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     loadLanguages();
-  }, []);
+  }, [loadLanguages]);
 
   const selectedLanguageName = languages.find(
     (language) => language.code === selectedLanguage
@@ -53,8 +62,8 @@ export default function RecognitionPage() {
         <span className="eyebrow">LIVE SIGN WORKSPACE</span>
         <h1>Sign recognition</h1>
         <p>
-          Choose the sign language for the recognition session. Camera capture
-          and model predictions will be connected in the next development stages.
+          Select a sign language and check your camera preview. Hand detection
+          and sign predictions will be connected in the next stages.
         </p>
       </div>
 
@@ -64,51 +73,60 @@ export default function RecognitionPage() {
             <span className="eyebrow">STEP 1</span>
             <h2>Choose a language</h2>
           </div>
-          <span className="tag tag--success"><Wifi size={13} /> API-driven</span>
+          <span className="tag tag--success">
+            <Wifi size={13} /> API-driven
+          </span>
         </div>
 
         <LanguageSelector
           languages={languages}
           value={selectedLanguage}
           onChange={setSelectedLanguage}
-          loading={loading}
-          disabled={Boolean(error)}
+          loading={loadingLanguages}
+          disabled={Boolean(languageError)}
         />
 
-        {loading && (
-          <p className="inline-message" role="status">Loading language options from the backend...</p>
+        {loadingLanguages && (
+          <p className="inline-message" role="status">
+            Loading language options from the backend...
+          </p>
         )}
 
-        {error && (
+        {languageError && (
           <div className="alert alert--error" role="alert">
             <AlertCircle size={18} />
             <div>
               <strong>Unable to load languages</strong>
-              <p>{error}</p>
-              <button className="text-button" type="button" onClick={loadLanguages}>
+              <p>{languageError}</p>
+              <button
+                className="text-button"
+                type="button"
+                onClick={loadLanguages}
+                disabled={loadingLanguages}
+              >
                 <RefreshCw size={14} /> Try again
               </button>
             </div>
           </div>
         )}
 
-        {!loading && !error && selectedLanguageName && (
+        {!loadingLanguages && !languageError && selectedLanguageName && (
           <div className="selection-confirmation" role="status">
             Selected language: <strong>{selectedLanguageName}</strong>
           </div>
         )}
       </section>
 
-      <section className="panel camera-placeholder">
-        <div className="camera-placeholder__icon"><Camera size={28} /></div>
-        <span className="eyebrow">STEP 2 · NEXT STAGE</span>
-        <h2>Camera workspace</h2>
+      <WebcamPanel webcam={webcam} />
+
+      <div className="notice recognition-stage-note">
+        <strong>Stage 3 complete goal</strong>
         <p>
-          The webcam preview, camera permission handling, and hand landmark
-          overlay will be implemented in Stage 3 and Stage 4.
+          Confirm that the camera starts, displays a live preview, switches
+          devices when available, and stops when you leave this page. MediaPipe
+          hand landmarks are added in Stage 4.
         </p>
-        <span className="tag tag--muted">Not connected yet</span>
-      </section>
+      </div>
     </div>
   );
 }
