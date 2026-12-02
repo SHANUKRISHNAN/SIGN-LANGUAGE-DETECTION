@@ -1,0 +1,564 @@
+{
+  "schema_name": "asl_isl_hand_landmark_features",
+  "schema_version": "1.0.0",
+  "feature_count": 131,
+  "coordinate_source": "MediaPipe image landmarks",
+  "landmarks_per_hand": 21,
+  "maximum_hands": 2,
+  "hand_slot_order": [
+    "left",
+    "right"
+  ],
+  "coordinate_order": [
+    "x",
+    "y",
+    "z"
+  ],
+  "normalization": {
+    "x_pixels": "landmark.x * image_width",
+    "y_pixels": "landmark.y * image_height",
+    "z_pixels": "landmark.z * image_width",
+    "origin": "midpoint of detected wrist positions in x/y",
+    "scale": "mean 3D distance from each wrist to MCP landmarks 5, 9, 13, 17 across detected hands",
+    "coordinate_formula": "((x_pixels - origin_x) / scale, (y_pixels - origin_y) / scale, z_pixels / scale)",
+    "clip_min": -8.0,
+    "clip_max": 8.0,
+    "rounding": "none",
+    "mirrored_input_default": false
+  },
+  "metadata_order": [
+    "left_hand_present",
+    "right_hand_present",
+    "left_handedness_score",
+    "right_handedness_score",
+    "inter_wrist_distance"
+  ],
+  "missing_hand_policy": "63 zero coordinates, presence=0, handedness_score=0",
+  "features": [
+    {
+      "index": 0,
+      "name": "left_landmark_00_x"
+    },
+    {
+      "index": 1,
+      "name": "left_landmark_00_y"
+    },
+    {
+      "index": 2,
+      "name": "left_landmark_00_z"
+    },
+    {
+      "index": 3,
+      "name": "left_landmark_01_x"
+    },
+    {
+      "index": 4,
+      "name": "left_landmark_01_y"
+    },
+    {
+      "index": 5,
+      "name": "left_landmark_01_z"
+    },
+    {
+      "index": 6,
+      "name": "left_landmark_02_x"
+    },
+    {
+      "index": 7,
+      "name": "left_landmark_02_y"
+    },
+    {
+      "index": 8,
+      "name": "left_landmark_02_z"
+    },
+    {
+      "index": 9,
+      "name": "left_landmark_03_x"
+    },
+    {
+      "index": 10,
+      "name": "left_landmark_03_y"
+    },
+    {
+      "index": 11,
+      "name": "left_landmark_03_z"
+    },
+    {
+      "index": 12,
+      "name": "left_landmark_04_x"
+    },
+    {
+      "index": 13,
+      "name": "left_landmark_04_y"
+    },
+    {
+      "index": 14,
+      "name": "left_landmark_04_z"
+    },
+    {
+      "index": 15,
+      "name": "left_landmark_05_x"
+    },
+    {
+      "index": 16,
+      "name": "left_landmark_05_y"
+    },
+    {
+      "index": 17,
+      "name": "left_landmark_05_z"
+    },
+    {
+      "index": 18,
+      "name": "left_landmark_06_x"
+    },
+    {
+      "index": 19,
+      "name": "left_landmark_06_y"
+    },
+    {
+      "index": 20,
+      "name": "left_landmark_06_z"
+    },
+    {
+      "index": 21,
+      "name": "left_landmark_07_x"
+    },
+    {
+      "index": 22,
+      "name": "left_landmark_07_y"
+    },
+    {
+      "index": 23,
+      "name": "left_landmark_07_z"
+    },
+    {
+      "index": 24,
+      "name": "left_landmark_08_x"
+    },
+    {
+      "index": 25,
+      "name": "left_landmark_08_y"
+    },
+    {
+      "index": 26,
+      "name": "left_landmark_08_z"
+    },
+    {
+      "index": 27,
+      "name": "left_landmark_09_x"
+    },
+    {
+      "index": 28,
+      "name": "left_landmark_09_y"
+    },
+    {
+      "index": 29,
+      "name": "left_landmark_09_z"
+    },
+    {
+      "index": 30,
+      "name": "left_landmark_10_x"
+    },
+    {
+      "index": 31,
+      "name": "left_landmark_10_y"
+    },
+    {
+      "index": 32,
+      "name": "left_landmark_10_z"
+    },
+    {
+      "index": 33,
+      "name": "left_landmark_11_x"
+    },
+    {
+      "index": 34,
+      "name": "left_landmark_11_y"
+    },
+    {
+      "index": 35,
+      "name": "left_landmark_11_z"
+    },
+    {
+      "index": 36,
+      "name": "left_landmark_12_x"
+    },
+    {
+      "index": 37,
+      "name": "left_landmark_12_y"
+    },
+    {
+      "index": 38,
+      "name": "left_landmark_12_z"
+    },
+    {
+      "index": 39,
+      "name": "left_landmark_13_x"
+    },
+    {
+      "index": 40,
+      "name": "left_landmark_13_y"
+    },
+    {
+      "index": 41,
+      "name": "left_landmark_13_z"
+    },
+    {
+      "index": 42,
+      "name": "left_landmark_14_x"
+    },
+    {
+      "index": 43,
+      "name": "left_landmark_14_y"
+    },
+    {
+      "index": 44,
+      "name": "left_landmark_14_z"
+    },
+    {
+      "index": 45,
+      "name": "left_landmark_15_x"
+    },
+    {
+      "index": 46,
+      "name": "left_landmark_15_y"
+    },
+    {
+      "index": 47,
+      "name": "left_landmark_15_z"
+    },
+    {
+      "index": 48,
+      "name": "left_landmark_16_x"
+    },
+    {
+      "index": 49,
+      "name": "left_landmark_16_y"
+    },
+    {
+      "index": 50,
+      "name": "left_landmark_16_z"
+    },
+    {
+      "index": 51,
+      "name": "left_landmark_17_x"
+    },
+    {
+      "index": 52,
+      "name": "left_landmark_17_y"
+    },
+    {
+      "index": 53,
+      "name": "left_landmark_17_z"
+    },
+    {
+      "index": 54,
+      "name": "left_landmark_18_x"
+    },
+    {
+      "index": 55,
+      "name": "left_landmark_18_y"
+    },
+    {
+      "index": 56,
+      "name": "left_landmark_18_z"
+    },
+    {
+      "index": 57,
+      "name": "left_landmark_19_x"
+    },
+    {
+      "index": 58,
+      "name": "left_landmark_19_y"
+    },
+    {
+      "index": 59,
+      "name": "left_landmark_19_z"
+    },
+    {
+      "index": 60,
+      "name": "left_landmark_20_x"
+    },
+    {
+      "index": 61,
+      "name": "left_landmark_20_y"
+    },
+    {
+      "index": 62,
+      "name": "left_landmark_20_z"
+    },
+    {
+      "index": 63,
+      "name": "right_landmark_00_x"
+    },
+    {
+      "index": 64,
+      "name": "right_landmark_00_y"
+    },
+    {
+      "index": 65,
+      "name": "right_landmark_00_z"
+    },
+    {
+      "index": 66,
+      "name": "right_landmark_01_x"
+    },
+    {
+      "index": 67,
+      "name": "right_landmark_01_y"
+    },
+    {
+      "index": 68,
+      "name": "right_landmark_01_z"
+    },
+    {
+      "index": 69,
+      "name": "right_landmark_02_x"
+    },
+    {
+      "index": 70,
+      "name": "right_landmark_02_y"
+    },
+    {
+      "index": 71,
+      "name": "right_landmark_02_z"
+    },
+    {
+      "index": 72,
+      "name": "right_landmark_03_x"
+    },
+    {
+      "index": 73,
+      "name": "right_landmark_03_y"
+    },
+    {
+      "index": 74,
+      "name": "right_landmark_03_z"
+    },
+    {
+      "index": 75,
+      "name": "right_landmark_04_x"
+    },
+    {
+      "index": 76,
+      "name": "right_landmark_04_y"
+    },
+    {
+      "index": 77,
+      "name": "right_landmark_04_z"
+    },
+    {
+      "index": 78,
+      "name": "right_landmark_05_x"
+    },
+    {
+      "index": 79,
+      "name": "right_landmark_05_y"
+    },
+    {
+      "index": 80,
+      "name": "right_landmark_05_z"
+    },
+    {
+      "index": 81,
+      "name": "right_landmark_06_x"
+    },
+    {
+      "index": 82,
+      "name": "right_landmark_06_y"
+    },
+    {
+      "index": 83,
+      "name": "right_landmark_06_z"
+    },
+    {
+      "index": 84,
+      "name": "right_landmark_07_x"
+    },
+    {
+      "index": 85,
+      "name": "right_landmark_07_y"
+    },
+    {
+      "index": 86,
+      "name": "right_landmark_07_z"
+    },
+    {
+      "index": 87,
+      "name": "right_landmark_08_x"
+    },
+    {
+      "index": 88,
+      "name": "right_landmark_08_y"
+    },
+    {
+      "index": 89,
+      "name": "right_landmark_08_z"
+    },
+    {
+      "index": 90,
+      "name": "right_landmark_09_x"
+    },
+    {
+      "index": 91,
+      "name": "right_landmark_09_y"
+    },
+    {
+      "index": 92,
+      "name": "right_landmark_09_z"
+    },
+    {
+      "index": 93,
+      "name": "right_landmark_10_x"
+    },
+    {
+      "index": 94,
+      "name": "right_landmark_10_y"
+    },
+    {
+      "index": 95,
+      "name": "right_landmark_10_z"
+    },
+    {
+      "index": 96,
+      "name": "right_landmark_11_x"
+    },
+    {
+      "index": 97,
+      "name": "right_landmark_11_y"
+    },
+    {
+      "index": 98,
+      "name": "right_landmark_11_z"
+    },
+    {
+      "index": 99,
+      "name": "right_landmark_12_x"
+    },
+    {
+      "index": 100,
+      "name": "right_landmark_12_y"
+    },
+    {
+      "index": 101,
+      "name": "right_landmark_12_z"
+    },
+    {
+      "index": 102,
+      "name": "right_landmark_13_x"
+    },
+    {
+      "index": 103,
+      "name": "right_landmark_13_y"
+    },
+    {
+      "index": 104,
+      "name": "right_landmark_13_z"
+    },
+    {
+      "index": 105,
+      "name": "right_landmark_14_x"
+    },
+    {
+      "index": 106,
+      "name": "right_landmark_14_y"
+    },
+    {
+      "index": 107,
+      "name": "right_landmark_14_z"
+    },
+    {
+      "index": 108,
+      "name": "right_landmark_15_x"
+    },
+    {
+      "index": 109,
+      "name": "right_landmark_15_y"
+    },
+    {
+      "index": 110,
+      "name": "right_landmark_15_z"
+    },
+    {
+      "index": 111,
+      "name": "right_landmark_16_x"
+    },
+    {
+      "index": 112,
+      "name": "right_landmark_16_y"
+    },
+    {
+      "index": 113,
+      "name": "right_landmark_16_z"
+    },
+    {
+      "index": 114,
+      "name": "right_landmark_17_x"
+    },
+    {
+      "index": 115,
+      "name": "right_landmark_17_y"
+    },
+    {
+      "index": 116,
+      "name": "right_landmark_17_z"
+    },
+    {
+      "index": 117,
+      "name": "right_landmark_18_x"
+    },
+    {
+      "index": 118,
+      "name": "right_landmark_18_y"
+    },
+    {
+      "index": 119,
+      "name": "right_landmark_18_z"
+    },
+    {
+      "index": 120,
+      "name": "right_landmark_19_x"
+    },
+    {
+      "index": 121,
+      "name": "right_landmark_19_y"
+    },
+    {
+      "index": 122,
+      "name": "right_landmark_19_z"
+    },
+    {
+      "index": 123,
+      "name": "right_landmark_20_x"
+    },
+    {
+      "index": 124,
+      "name": "right_landmark_20_y"
+    },
+    {
+      "index": 125,
+      "name": "right_landmark_20_z"
+    },
+    {
+      "index": 126,
+      "name": "left_hand_present"
+    },
+    {
+      "index": 127,
+      "name": "right_hand_present"
+    },
+    {
+      "index": 128,
+      "name": "left_handedness_score"
+    },
+    {
+      "index": 129,
+      "name": "right_handedness_score"
+    },
+    {
+      "index": 130,
+      "name": "inter_wrist_distance"
+    }
+  ],
+  "created_at_utc": "2026-12-02T11:24:50.939673+00:00"
+}

@@ -1,8 +1,13 @@
-import { useState } from "react";
+// frontend/src/pages/RecognitionPage.jsx
+
+import { useMemo, useState } from "react";
 import { useWebcam } from "../hooks/useWebcam";
 import { useHandLandmarker } from "../hooks/useHandLandmarker";
 import WebcamPanel from "../components/WebcamPanel";
+import FeatureVectorPanel from "../components/FeatureVectorPanel";
+import { buildLandmarkFeatureVector } from "../utils/landmarkNormalization";
 import "../styles/hand-landmarker.css";
+import "../styles/feature-vector.css";
 
 export default function RecognitionPage() {
   const [selectedLanguage, setSelectedLanguage] = useState("asl");
@@ -10,21 +15,39 @@ export default function RecognitionPage() {
   const webcam = useWebcam();
   const handTracking = useHandLandmarker(webcam.videoRef, webcam.isActive);
 
+  // The hook updates hands as video frames are processed. Rebuild the vector
+  // whenever the detected landmarks or camera dimensions change.
+  const imageWidth = webcam.videoRef.current?.videoWidth ?? 0;
+  const imageHeight = webcam.videoRef.current?.videoHeight ?? 0;
+
+  const featureResult = useMemo(
+    () =>
+      buildLandmarkFeatureVector(
+        handTracking.hands,
+        imageWidth,
+        imageHeight,
+        {
+          // Stage 4 sends the original video pixels to MediaPipe. The CSS mirror
+          // affects only the displayed preview, not the model input.
+          inputImageMirrored: false,
+        }
+      ),
+    [handTracking.hands, imageWidth, imageHeight]
+  );
+
   return (
     <main className="recognition-page">
       <header className="recognition-page__header">
         <p className="recognition-page__eyebrow">SIGN LANGUAGE RECOGNITION</p>
-        <h1>Hand landmark detection</h1>
+        <h1>Hand landmark feature engineering</h1>
         <p>
-          Start the webcam and show one or both hands. The application will
-          track the hand keypoints in real time.
+          Detect hands, normalise their landmarks, and prepare a consistent
+          feature vector for the ASL/ISL machine-learning models.
         </p>
       </header>
 
       <div className="recognition-language">
-        <label htmlFor="recognition-language-select">
-          Sign language selected for the project
-        </label>
+        <label htmlFor="recognition-language-select">Select sign language</label>
         <select
           id="recognition-language-select"
           value={selectedLanguage}
@@ -34,8 +57,8 @@ export default function RecognitionPage() {
           <option value="isl">Indian Sign Language (ISL)</option>
         </select>
         <p>
-          This selection is stored for the next recognition stages. It does not
-          change MediaPipe hand detection.
+          Selected language: <strong>{selectedLanguage.toUpperCase()}</strong>.
+          This will be used for dataset labels and model selection in later stages.
         </p>
       </div>
 
@@ -58,37 +81,18 @@ export default function RecognitionPage() {
             <span className="landmark-stat__label">Selected language</span>
             <strong>{selectedLanguage.toUpperCase()}</strong>
           </article>
-
           <article className="landmark-stat">
             <span className="landmark-stat__label">Hands detected</span>
             <strong>{handTracking.handCount}</strong>
           </article>
-
           <article className="landmark-stat">
             <span className="landmark-stat__label">Landmarks per hand</span>
             <strong>21</strong>
           </article>
         </div>
-
-        {handTracking.hands.length > 0 && (
-          <div className="detected-hands">
-            <h3>Detected hand details</h3>
-            {handTracking.hands.map((hand, index) => (
-              <div className="detected-hand" key={`${hand.handedness}-${index}`}>
-                <span>
-                  Hand {index + 1}: {hand.handedness}
-                </span>
-                <span>
-                  {hand.handednessScore === null
-                    ? "Confidence unavailable"
-                    : `Handedness score: ${(hand.handednessScore * 100).toFixed(1)}%`}
-                </span>
-                <span>{hand.landmarks.length} landmarks received</span>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
+
+      <FeatureVectorPanel featureResult={featureResult} />
     </main>
   );
 }

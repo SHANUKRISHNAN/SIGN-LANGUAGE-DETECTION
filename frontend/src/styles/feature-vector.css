@@ -1,0 +1,140 @@
+/* frontend/src/styles/feature-vector.css */
+
+.feature-vector-panel {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #26394d;
+  border-radius: 18px;
+  background: #101d2b;
+  color: #e8eef5;
+}
+
+.feature-vector-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.feature-vector-panel__header h2 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.feature-vector-panel__header p {
+  margin: 0;
+  color: #9aabba;
+  line-height: 1.5;
+}
+
+.feature-vector-status {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 7px 11px;
+  border: 1px solid #34475a;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.feature-vector-status--valid {
+  border-color: #176b57;
+  background: rgb(32 214 162 / 10%);
+  color: #6ce7bf;
+}
+
+.feature-vector-status--waiting {
+  color: #c4ced8;
+}
+
+.feature-vector-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.feature-vector-stats article {
+  display: grid;
+  gap: 8px;
+  min-height: 76px;
+  padding: 14px;
+  border: 1px solid #26394d;
+  border-radius: 12px;
+  background: #142436;
+}
+
+.feature-vector-stats article span {
+  color: #9aabba;
+  font-size: 0.82rem;
+}
+
+.feature-vector-stats article strong {
+  color: #f4f7fa;
+  font-size: 1.1rem;
+}
+
+.feature-vector-message {
+  margin: 16px 0 0;
+  color: #bdcbd8;
+  line-height: 1.5;
+}
+
+.feature-vector-warnings {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: #f6c66b;
+  font-size: 0.88rem;
+}
+
+.feature-vector-preview {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #26394d;
+  border-radius: 12px;
+  background: #09131e;
+}
+
+.feature-vector-preview__title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #dce6ef;
+  font-size: 0.85rem;
+}
+
+.feature-vector-preview__title span {
+  color: #8294a7;
+}
+
+.feature-vector-preview code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #8ee5cd;
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.feature-vector-note {
+  margin: 12px 0 0;
+  color: #8294a7;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 680px) {
+  .feature-vector-panel__header {
+    flex-direction: column;
+  }
+
+  .feature-vector-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-vector-preview__title {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
