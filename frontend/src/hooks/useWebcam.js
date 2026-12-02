@@ -1,142 +1,184 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const DEFAULT_CONSTRAINTS = {
-  audio: false,
-  video: {
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
-    facingMode: "user",
-  },
-};
-
 function getCameraErrorMessage(error) {
-  if (error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError") {
-    return "Camera permission was denied. Allow camera access in your browser settings.";
-  }
+  switch (error?.name) {
+    case "NotAllowedError":
+    case "PermissionDeniedError":
+      return "Camera permission denied. Allow camera access in browser settings.";
 
-  if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
-    return "No camera was found. Connect a webcam and try again.";
-  }
+    case "NotFoundError":
+      return "No camera found. Connect a webcam and try again.";
 
-  if (error?.name === "NotReadableError" || error?.name === "TrackStartError") {
-    return "The camera is already being used by another application.";
-  }
+    case "NotReadableError":
+      return "Camera is being used by another application. Close other camera apps.";
 
-  if (error?.name === "OverconstrainedError") {
-    return "The camera does not support the requested video settings.";
-  }
+    case "NotAllowedError":
+      return "Allow camera access in your browser.";
 
-  return error?.message || "Unable to access the camera.";
+    case "AbortError":
+      return "The browser interrupted camera playback. Please try again.";
+
+    default:
+      return error?.message || "Unable to access the camera.";
+  }
 }
 
 export function useWebcam() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const requestIdRef = useRef(0);
+  const mountedRef = useRef(false);
+  const startingRef = useRef(false);
 
-  const [stream, setStream] = useState(null);
   const [isActive, setIsActive] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   const stopWebcam = useCallback(() => {
-    const currentStream = streamRef.current;
+    // Cancel any pending camera request.
+    requestIdRef.current += 1;
+    startingRef.current = false;
 
-    if (currentStream) {
-      currentStream.getTracks().forEach((track) => track.stop());
+    const stream = streamRef.current;
+    streamRef.current = null;
+
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
     }
 
-    streamRef.current = null;
-    setStream(null);
-    setIsActive(false);
+    const video = videoRef.current;
 
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.srcObject = null;
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+    }
+
+    if (mountedRef.current) {
+      setIsActive(false);
+      setIsLoading(false);
+      setError("");
     }
   }, []);
 
   const startWebcam = useCallback(async () => {
-    setError("");
+    // Prevent repeated clicks from starting multiple requests.
+    if (startingRef.current) return;
+
+    startingRef.current = true;
+
+    const requestId = ++requestIdRef.current;
+
     setIsLoading(true);
+    setError("");
+
+    let newStream = null;
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error(
-          "Camera access is unavailable. Open the app on localhost or use HTTPS."
+          "Camera access is unavailable. Use localhost or HTTPS."
         );
       }
 
-      // Stop an earlier stream before requesting a new one.
-      const previousStream = streamRef.current;
-      if (previousStream) {
-        previousStream.getTracks().forEach((track) => track.stop());
+      // Release any previous camera stream.
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
       }
 
-      const mediaStream = await navigator.mediaDevices.getUserMedia(
-        DEFAULT_CONSTRAINTS
-      );
+      const video = videoRef.current;
 
-      streamRef.current = mediaStream;
-      setStream(mediaStream);
-
-      const videoElement = videoRef.current;
-      if (videoElement) {
-        videoElement.srcObject = mediaStream;
-        await videoElement.play();
+      if (!video) {
+        throw new Error("Video preview element was not found.");
       }
 
+      video.pause();
+      video.srcObject = null;
+
+      // Request camera permission.
+      newStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          facingMode: "user",
+        },
+      });
+
+      // Ignore a request that was cancelled while permission was pending.
+      if (requestId !== requestIdRef.current || !mountedRef.current) {
+        newStream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      // Attach the stream exactly once.
+      video.srcObject = newStream;
+      video.muted = true;
+      video.playsInline = true;
+
+      // Play only here. Do not call play() again from a stream useEffect.
+      await video.play();
+
+      if (requestId !== requestIdRef.current || !mountedRef.current) {
+        newStream.getTracks().forEach((track) => track.stop());
+
+        if (video.srcObject === newStream) {
+          video.srcObject = null;
+        }
+
+        return;
+      }
+
+      streamRef.current = newStream;
       setIsActive(true);
+
     } catch (cameraError) {
-      const failedStream = streamRef.current;
-      if (failedStream) {
-        failedStream.getTracks().forEach((track) => track.stop());
+      if (newStream) {
+        newStream.getTracks().forEach((track) => track.stop());
       }
 
-      streamRef.current = null;
-      setStream(null);
+      if (requestId === requestIdRef.current && mountedRef.current) {
+        if (videoRef.current) {
+          videoRef.current.srcObject = null;
+        }
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
+        setIsActive(false);
+        setError(getCameraErrorMessage(cameraError));
       }
 
-      setError(getCameraErrorMessage(cameraError));
-      setIsActive(false);
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current && mountedRef.current) {
+        startingRef.current = false;
+        setIsLoading(false);
+      }
     }
   }, []);
 
-  // Attach the stream after React has committed the video element.
   useEffect(() => {
-    const videoElement = videoRef.current;
+    mountedRef.current = true;
 
-    if (!videoElement || !stream) {
-      return undefined;
-    }
-
-    videoElement.srcObject = stream;
-
-    videoElement.play().catch((playError) => {
-      setError(getCameraErrorMessage(playError));
-      setIsActive(false);
-    });
-
-    return undefined;
-  }, [stream]);
-
-  // Stop camera tracks when the component using this hook unmounts.
-  useEffect(() => {
     return () => {
-      const currentStream = streamRef.current;
-      if (currentStream) {
-        currentStream.getTracks().forEach((track) => track.stop());
+      mountedRef.current = false;
+      requestIdRef.current += 1;
+      startingRef.current = false;
+
+      const stream = streamRef.current;
+      streamRef.current = null;
+
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+
+      if (videoRef.current) {
+        videoRef.current.pause();
+        videoRef.current.srcObject = null;
       }
     };
   }, []);
 
   return {
     videoRef,
-    stream,
     isActive,
     isLoading,
     error,
