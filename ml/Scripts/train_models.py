@@ -12,7 +12,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.model_selection import GroupShuffleSplit
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -29,32 +29,57 @@ from sign_recognition.training.evaluation import evaluate_classifier  # noqa: E4
 
 
 def group_split(frame: pd.DataFrame, test_size: float, random_state: int):
-    """Return a signer-disjoint split with every class represented on both sides."""
+    """Create a stratified split without ever separating rows from one signer.
+
+    With only three signers per class, random 15% group holdouts often omit a
+    class entirely. StratifiedGroupKFold instead balances class coverage across
+    signer groups. The requested fraction guides the fold count where possible;
+    the minimum per-class signer count is the hard upper bound.
+    """
     if not 0 < test_size < 1:
         raise ValueError("test_size must be between 0 and 1.")
 
     y = frame["label"].astype(str).to_numpy()
     groups = frame["signer_id"].astype(str).to_numpy()
-    all_labels = set(y)
-    splitter = GroupShuffleSplit(
-        n_splits=300, test_size=test_size, random_state=random_state
+    labels = set(y)
+    signer_counts = frame.groupby("label")["signer_id"].nunique()
+    minimum_groups = int(signer_counts.min())
+    if minimum_groups < 2:
+        raise ValueError(
+            "A signer-independent split needs at least two distinct signers "
+            "for every class. Collect more real signers; external-image "
+            "pseudo-signer IDs do not establish signer independence."
+        )
+
+    desired_folds = max(2, int(round(1.0 / test_size)))
+    folds = min(desired_folds, minimum_groups)
+    folds = max(2, folds)
+    splitter = StratifiedGroupKFold(
+        n_splits=folds, shuffle=True, random_state=random_state
     )
     X_dummy = np.zeros((len(frame), 1))
-
+    candidates = []
     for train_idx, test_idx in splitter.split(X_dummy, y, groups):
-        if set(y[train_idx]) == all_labels and set(y[test_idx]) == all_labels:
-            train_signers = set(groups[train_idx])
-            test_signers = set(groups[test_idx])
-            if train_signers.isdisjoint(test_signers):
-                return train_idx, test_idx
+        if not test_idx.size or not train_idx.size:
+            continue
+        if set(y[train_idx]) == labels and set(y[test_idx]) == labels:
+            train_groups = set(groups[train_idx])
+            test_groups = set(groups[test_idx])
+            if train_groups.isdisjoint(test_groups):
+                candidates.append((train_idx, test_idx))
 
-    raise ValueError(
-        "Could not create a signer-independent split containing every class "
-        "in both partitions. Each class needs enough distinct real signers "
-        "represented across the partitions. Collect more signers per class; "
-        "do not treat external-folder pseudo-signer IDs as real people."
+    if not candidates:
+        raise ValueError(
+            "Could not create a signer-independent split containing every "
+            "class in both partitions. Add more real signers per class or "
+            "reduce the vocabulary for this pilot."
+        )
+
+    # Prefer a split closest to the requested row fraction.
+    return min(
+        candidates,
+        key=lambda pair: abs(len(pair[1]) / len(frame) - test_size),
     )
-
 
 def make_model(model_name: str):
     if model_name == "logistic_regression":
