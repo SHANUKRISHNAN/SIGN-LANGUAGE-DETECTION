@@ -141,7 +141,7 @@ def load_dataset(path: Path, language: str):
     if frame["label"].nunique() < 2:
         raise ValueError("At least two sign classes are required.")
 
-    X = frame[FEATURE_NAMES].apply(pd.to_numeric, errors="coerce").to_numpy(float)
+    X = frame[list(FEATURE_NAMES)].apply(pd.to_numeric, errors="coerce").to_numpy(float)
     validate_feature_matrix(X)
 
     signer_per_class = frame.groupby("label")["signer_id"].nunique()
