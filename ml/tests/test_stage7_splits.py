@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "ml" / "Scripts" / "train_models.py"
+SCRIPT = ROOT / "ml" / "scripts" / "train_models.py"
 SPEC = importlib.util.spec_from_file_location("stage7_train_models", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
