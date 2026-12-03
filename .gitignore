@@ -2,3 +2,18 @@
 data/raw/**
 !data/raw/**/.gitkeep
 *.csv
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local model artifacts and generated reports
+artifacts/*/static/model.joblib
+artifacts/*/static/model_metadata.json
+reports/
