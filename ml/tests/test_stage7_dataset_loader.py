@@ -152,7 +152,7 @@ def test_prepare_creates_parent_and_canonical_output(tmp_path):
 
     assert output.is_file()
     assert len(prepared) == 1
-    assert list(pd.read_csv(output).columns[-131:]) == list(FEATURE_NAMES)
+    assert list(pd.read_csv(output).columns[8:8 + 131]) == list(FEATURE_NAMES)
 
 
 def test_missing_input_directory_reports_clear_error(tmp_path):
