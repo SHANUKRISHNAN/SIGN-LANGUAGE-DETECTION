@@ -29,23 +29,30 @@ from sign_recognition.training.evaluation import evaluate_classifier  # noqa: E4
 
 
 def group_split(frame: pd.DataFrame, test_size: float, random_state: int):
-    """Split by signer ID; ensure all labels occur in both resulting partitions."""
-    splitter = GroupShuffleSplit(
-        n_splits=80, test_size=test_size, random_state=random_state
-    )
-    X_dummy = np.zeros((len(frame), 1))
+    """Return a signer-disjoint split with every class represented on both sides."""
+    if not 0 < test_size < 1:
+        raise ValueError("test_size must be between 0 and 1.")
+
     y = frame["label"].astype(str).to_numpy()
     groups = frame["signer_id"].astype(str).to_numpy()
     all_labels = set(y)
+    splitter = GroupShuffleSplit(
+        n_splits=300, test_size=test_size, random_state=random_state
+    )
+    X_dummy = np.zeros((len(frame), 1))
 
     for train_idx, test_idx in splitter.split(X_dummy, y, groups):
         if set(y[train_idx]) == all_labels and set(y[test_idx]) == all_labels:
-            return train_idx, test_idx
+            train_signers = set(groups[train_idx])
+            test_signers = set(groups[test_idx])
+            if train_signers.isdisjoint(test_signers):
+                return train_idx, test_idx
 
     raise ValueError(
         "Could not create a signer-independent split containing every class "
-        "in both partitions. Collect more signers per class, simplify the "
-        "vocabulary for the pilot, or use a separate held-out signer test set."
+        "in both partitions. Each class needs enough distinct real signers "
+        "represented across the partitions. Collect more signers per class; "
+        "do not treat external-folder pseudo-signer IDs as real people."
     )
 
 
@@ -76,95 +83,112 @@ def make_model(model_name: str):
 
 
 def load_dataset(path: Path, language: str):
-    frame = pd.read_csv(path)
+    try:
+        frame = pd.read_csv(path)
+    except Exception as exc:
+        raise ValueError(f"Could not read dataset CSV: {exc}") from exc
     if frame.empty:
         raise ValueError("Dataset is empty.")
 
-    required = {"language", "label", "signer_id", "session_id", *FEATURE_NAMES}
+    required = {
+        "sample_id", "language", "label", "signer_id", "session_id", *FEATURE_NAMES
+    }
     missing = required - set(frame.columns)
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
 
-    if not frame["language"].astype(str).str.lower().eq(language).all():
-        raise ValueError(f"Dataset language must be {language!r} only.")
+    language_values = frame["language"].astype("string").str.strip().str.lower()
+    if language_values.isna().any() or not language_values.eq(language).all():
+        found = sorted(language_values.dropna().unique().tolist())
+        raise ValueError(f"Dataset language must be {language!r} only; found {found}.")
 
     frame = frame.copy()
-    frame["label"] = frame["label"].astype(str).str.strip()
-    frame["signer_id"] = frame["signer_id"].astype(str).str.strip()
+    for column in ("sample_id", "label", "signer_id", "session_id"):
+        frame[column] = frame[column].astype("string").str.strip()
+        if frame[column].isna().any() or frame[column].eq("").any():
+            raise ValueError(f"Dataset contains empty or missing {column} values.")
 
-    if frame[["label", "signer_id"]].eq("").any().any():
-        raise ValueError("Empty label or signer ID found.")
+    if frame["sample_id"].duplicated().any():
+        examples = frame.loc[
+            frame["sample_id"].duplicated(keep=False), "sample_id"
+        ].astype(str).tolist()[:10]
+        raise ValueError(f"Duplicate sample_id values: {examples}")
     if frame["label"].nunique() < 2:
-        raise ValueError("At least two classes are required.")
+        raise ValueError("At least two sign classes are required.")
 
     X = frame[FEATURE_NAMES].apply(pd.to_numeric, errors="coerce").to_numpy(float)
     validate_feature_matrix(X)
 
-    # Every class must have at least 3 different signers for a 3-way group split.
     signer_per_class = frame.groupby("label")["signer_id"].nunique()
     insufficient = signer_per_class[signer_per_class < 3]
     if not insufficient.empty:
         raise ValueError(
-            "Signer-independent train/validation/test evaluation requires "
-            "at least 3 distinct real signers per class. Insufficient classes: "
-            f"{insufficient.to_dict()}. Do not use pseudo-signer IDs as real signers."
+            "Signer-independent train/validation/test evaluation requires at "
+            "least 3 distinct real signers per class. Insufficient classes: "
+            f"{insufficient.to_dict()}. External-image pseudo-signers do not "
+            "count as distinct human signers."
         )
     return frame.reset_index(drop=True), X, frame["label"].to_numpy(str)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Train separate static sign classifiers for ASL or ISL."
+        description="Train and evaluate static ASL or ISL sign classifiers."
     )
     parser.add_argument("--language", choices=["asl", "isl"], required=True)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--models", nargs="+",
-                        choices=["logistic_regression", "svm", "random_forest"],
-                        default=["logistic_regression", "svm", "random_forest"])
+    parser.add_argument(
+        "--models", nargs="+",
+        choices=["logistic_regression", "svm", "random_forest"],
+        default=["logistic_regression", "svm", "random_forest"],
+    )
     parser.add_argument("--random-state", type=int, default=42)
     args = parser.parse_args()
 
     if not args.input.is_file():
         print(f"Dataset not found: {args.input}")
         return 2
+    if not args.models:
+        parser.error("Select at least one model.")
 
     try:
         frame, X, y = load_dataset(args.input, args.language)
 
-        # First reserve 15% of signers as a final test group.
+        # First reserve a signer-independent final test partition.
         remaining_idx, test_idx = group_split(
             frame, test_size=0.15, random_state=args.random_state
         )
         remaining = frame.iloc[remaining_idx].reset_index(drop=True)
-        X_remaining = X[remaining_idx]
-        y_remaining = y[remaining_idx]
 
-        # Then reserve 15% of the total dataset (about 17.6% of remaining)
-        # for validation. Test groups are never used for model selection.
+        # Validation is drawn only from the remaining signers. The test set
+        # is not used to select a model.
         train_local, val_local = group_split(
             remaining, test_size=0.1765, random_state=args.random_state + 1
         )
         train_idx = remaining_idx[train_local]
         val_idx = remaining_idx[val_local]
 
+        train_signers = set(frame.iloc[train_idx]["signer_id"])
+        val_signers = set(frame.iloc[val_idx]["signer_id"])
+        test_signers = set(frame.iloc[test_idx]["signer_id"])
+        if (
+            not train_signers.isdisjoint(val_signers)
+            or not train_signers.isdisjoint(test_signers)
+            or not val_signers.isdisjoint(test_signers)
+        ):
+            raise RuntimeError("Signer leakage detected between data partitions.")
+
         X_train, y_train = X[train_idx], y[train_idx]
         X_val, y_val = X[val_idx], y[val_idx]
         X_test, y_test = X[test_idx], y[test_idx]
-
         labels = sorted(np.unique(y).tolist())
+
         print(f"Language: {args.language.upper()}")
         print(f"Samples: {len(frame)} | Classes: {len(labels)}")
+        print(f"Train: {len(train_idx)} | Validation: {len(val_idx)} | Test: {len(test_idx)}")
         print(
-            f"Train: {len(train_idx)} | Validation: {len(val_idx)} | "
-            f"Test: {len(test_idx)}"
-        )
-        print(
-            "Signer groups — train:",
-            frame.iloc[train_idx]["signer_id"].nunique(),
-            "validation:",
-            frame.iloc[val_idx]["signer_id"].nunique(),
-            "test:",
-            frame.iloc[test_idx]["signer_id"].nunique(),
+            "Distinct signers — train:", len(train_signers),
+            "| validation:", len(val_signers), "| test:", len(test_signers),
         )
 
         artifact_dir = ROOT / "artifacts" / args.language / "static"
@@ -174,15 +198,16 @@ def main() -> int:
 
         comparison = {}
         fitted_models = {}
-
         for model_name in args.models:
             print(f"\nTraining {model_name} ...")
             model = make_model(model_name)
             model.fit(X_train, y_train)
-
-            val_predictions = model.predict(X_val)
+            validation_predictions = model.predict(X_val)
             validation_f1 = float(
-                f1_score(y_val, val_predictions, average="macro", zero_division=0)
+                f1_score(
+                    y_val, validation_predictions,
+                    average="macro", zero_division=0,
+                )
             )
             comparison[model_name] = {"validation_f1_macro": validation_f1}
             fitted_models[model_name] = model
@@ -193,12 +218,10 @@ def main() -> int:
         )
         best_model = fitted_models[best_name]
 
-        # The validation set selects the model. The held-out test set is used
-        # once for the final unbiased estimate; do not tune on its results.
-        metrics, class_report = evaluate_classifier(
+        # Evaluate once on the untouched held-out signer group.
+        metrics, _ = evaluate_classifier(
             best_model, X_test, y_test, labels, report_dir, best_name
         )
-
         model_path = artifact_dir / "model.joblib"
         joblib.dump(best_model, model_path)
 
@@ -218,14 +241,13 @@ def main() -> int:
                 "test": int(len(test_idx)),
             },
             "signer_counts": {
-                "train": int(frame.iloc[train_idx]["signer_id"].nunique()),
-                "validation": int(frame.iloc[val_idx]["signer_id"].nunique()),
-                "test": int(frame.iloc[test_idx]["signer_id"].nunique()),
+                "train": len(train_signers),
+                "validation": len(val_signers),
+                "test": len(test_signers),
             },
             "trained_at_utc": datetime.now(timezone.utc).isoformat(),
             "input_dataset": str(args.input),
         }
-
         (artifact_dir / "model_metadata.json").write_text(
             json.dumps(metadata, indent=2), encoding="utf-8"
         )
@@ -243,7 +265,6 @@ def main() -> int:
         print(f"Metadata saved: {artifact_dir / 'model_metadata.json'}")
         print(f"Reports saved: {report_dir}")
         return 0
-
     except Exception as exc:
         print(f"TRAINING FAILED: {exc}")
         return 1
