@@ -8,6 +8,7 @@ import FeatureVectorPanel from "../components/FeatureVectorPanel";
 import { buildLandmarkFeatureVector } from "../utils/landmarkNormalization";
 import "../styles/hand-landmarker.css";
 import "../styles/feature-vector.css";
+import DatasetCollector from "../components/DatasetCollector";
 
 export default function RecognitionPage() {
   const [selectedLanguage, setSelectedLanguage] = useState("asl");
