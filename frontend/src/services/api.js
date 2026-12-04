@@ -12,11 +12,11 @@ async function request(path, options = {}) {
       ...options,
       headers: {
         Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {}),
       },
     });
-  } catch (error) {
-    // This normally means the backend is stopped, unreachable, or blocked.
+  } catch {
     throw new Error(
       "Cannot connect to the backend. Check that FastAPI is running at " +
         API_BASE_URL
@@ -36,8 +36,15 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     const detail =
-      data?.detail || data?.message || `Request failed with status ${response.status}`;
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      data?.detail ||
+      data?.message ||
+      `Request failed with status ${response.status}`;
+
+    const error = new Error(
+      typeof detail === "string" ? detail : JSON.stringify(detail)
+    );
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -49,4 +56,16 @@ export function getHealth() {
 
 export function getLanguages() {
   return request("/languages");
+}
+
+export function getModelStatus(language) {
+  return request(`/models/${language}`);
+}
+
+export function predictSign(language, features, signal) {
+  return request(`/predict/${language}`, {
+    method: "POST",
+    signal,
+    body: JSON.stringify({ features }),
+  });
 }
