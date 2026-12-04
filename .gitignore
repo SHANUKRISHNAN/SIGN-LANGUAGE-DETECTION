@@ -3,6 +3,32 @@ data/raw/**
 !data/raw/**/.gitkeep
 *.csv
 
+# Local environment variables (keep safe example templates)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
+
+# Private keys and certificate files
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local secrets and credentials
+secrets/
+**/secrets/
+credentials.json
+**/credentials.json
+service-account*.json
+**/service-account*.json
+
 # Python environments and generated files
 .venv/
 venv/
@@ -17,4 +43,3 @@ __pycache__/
 artifacts/*/static/model.joblib
 artifacts/*/static/model_metadata.json
 reports/
-
