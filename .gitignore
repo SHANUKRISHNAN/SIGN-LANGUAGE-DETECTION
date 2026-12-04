@@ -17,3 +17,5 @@ __pycache__/
 artifacts/*/static/model.joblib
 artifacts/*/static/model_metadata.json
 reports/
+
+D:\SYSBREEZE\TUTOR\PROJECT2 (SIGN LANGUAGE DETECTION)\SIGN-LANGUAGE-DETECTION\backend\.env.example
